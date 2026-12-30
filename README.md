@@ -12,6 +12,10 @@
 
 실제로 실행한 앱을 캡처한 이미지입니다. (`docs/screenshots/`)
 
+로그인부터 시간대 선택, 테스트 결제, 예약 확정, 내 예약 확인까지의 흐름입니다.
+
+![예약 흐름](docs/screenshots/booking-flow.gif)
+
 | 관리자 대시보드 | 사용자 홈 (카탈로그) |
 | --- | --- |
 | ![관리자 대시보드](docs/screenshots/03-admin-dashboard.png) | ![홈](docs/screenshots/01-home.png) |
