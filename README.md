@@ -31,7 +31,7 @@
 
 ## 기술 스택
 
-- 백엔드: FastAPI, SQLAlchemy 2.x (SQLite), 세션 쿠키 인증, bcrypt 비밀번호 해시
+- 백엔드: FastAPI, SQLAlchemy 2.x (SQLite 기본, PostgreSQL 선택), 세션 쿠키 인증, bcrypt 비밀번호 해시
 - 프런트: 서버 렌더링 템플릿(Jinja2) + 바닐라 JS
 - API 문서: FastAPI 자동 OpenAPI 문서 (`/docs`)
 - 테스트: pytest (동시성·멱등성 테스트 포함)
@@ -73,7 +73,7 @@
     app/models.py         SQLAlchemy ORM (User / Item / Slot / Booking / Payment)
           │
           ▼
-       SQLite
+   SQLite / PostgreSQL    (DATABASE_URL 로 선택)
 ```
 
 예약·결제 상태 흐름은 다음과 같습니다.
@@ -98,7 +98,7 @@ stateDiagram-v2
   ('pending','paid')`)만 대상으로 하는 **부분 유니크 인덱스**(`slot_id`, `seat_no`)를 두어, 두
   요청이 동시에 같은 좌석을 잡으면 데이터베이스 차원에서 하나만 커밋되도록 강제합니다. 서비스 계층은
   가장 낮은 빈 좌석을 짧은 트랜잭션으로 잡고 `IntegrityError` 시 다음 좌석으로 재시도하며,
-  모두 차면 `SlotFullError` 로 마감 처리합니다.
+  모두 차면 `SlotFullError` 로 마감 처리합니다. 인덱스 조건은 SQLite와 PostgreSQL에 똑같이 적용됩니다.
 - **멱등한 결제 확정**: 결제 확정은 멱등성 키로 식별합니다. 같은 키로 여러 번(네트워크 재시도
   등) 호출해도 결제는 한 번만 처리되고 상태가 두 번 바뀌지 않습니다.
 - **예약·결제 상태 머신**: 전이는 `pending → paid → refunded` 와 `pending → cancelled` 만
@@ -106,8 +106,8 @@ stateDiagram-v2
 - **정원 검사와 좌석 반환**: 취소·환불된 예약은 인덱스에서 빠져 좌석이 다시 열립니다.
 - **운영 데이터 내보내기**: 예약 내역을 CSV(BOM 포함, Excel 한글 호환)와 XLSX로 제공합니다.
 
-위 동작은 테스트로 검증합니다. `tests/test_concurrency.py` 는 정원 1인 시간대에 30개 스레드가
-동시에 예약을 시도해 **정확히 1건만 성공**함을, `tests/test_idempotency.py` 는 같은 멱등성
+위 동작은 테스트로 검증합니다. `tests/test_concurrency.py` 는 정원 1·정원 3 시간대에 각각 30개
+스레드가 동시에 예약을 시도해 **정확히 정원만큼만 성공**함을, `tests/test_idempotency.py` 는 같은 멱등성
 키의 반복·동시 결제가 **결제 1건만** 만든다는 것을 확인합니다.
 
 ## 빠른 시작
@@ -133,6 +133,15 @@ cp .env.example .env    # 그리고 TIMEPOT_SESSION_SECRET 값을 바꾸세요
 - 관리자 화면: http://127.0.0.1:8000/admin
 - API 문서(Swagger): http://127.0.0.1:8000/docs
 
+### 데이터베이스 선택
+
+`DATABASE_URL` 환경변수로 데이터베이스를 고릅니다. 지정하지 않으면 로컬 SQLite 파일(`timepot.db`)을
+사용합니다. `seed.py` 는 대상 데이터베이스의 앱 테이블을 **모두 지우고** 다시 만드므로 주의하세요.
+
+```bash
+export DATABASE_URL=postgresql://사용자:비밀번호@호스트:5432/DB이름
+```
+
 ### 로컬 데모 로그인 계정
 
 아래는 `seed.py` 가 만드는 **로컬 데모용** 계정입니다. 실제 자격 증명이 아니며 데모 환경에서만
@@ -151,7 +160,20 @@ docker run --rm -p 8000:8000 timepot-mvp
 # http://127.0.0.1:8000/  (컨테이너가 시작 시 샘플 데이터를 생성합니다)
 ```
 
-이미지는 slim Python 베이스에서 non-root 사용자로 uvicorn을 실행합니다.
+이미지는 slim Python 베이스에서 non-root 사용자로 uvicorn을 실행합니다. 이 방식은 SQLite를 사용합니다.
+
+### 앱 + PostgreSQL (docker compose)
+
+```bash
+docker compose up -d --build
+docker compose run --rm app python seed.py    # 최초 1회: 샘플 데이터 생성 (기존 데이터는 삭제됨)
+# http://127.0.0.1:8000/
+
+docker compose down       # 중지 (데이터는 볼륨에 유지)
+docker compose down -v    # 중지 + 데이터 삭제
+```
+
+`compose.yaml` 의 DB 계정은 로컬 데모용 값이며, DB 포트는 호스트에 열지 않습니다.
 
 ## 테스트
 
@@ -159,12 +181,25 @@ docker run --rm -p 8000:8000 timepot-mvp
 .venv/bin/python -m pytest tests/ -v -s
 ```
 
-- `test_concurrency.py` — 정원 1 시간대에 30스레드 동시 예약 → 정확히 1건 성공
+- `test_concurrency.py` — 정원 1·3 시간대에 30스레드 동시 예약 → 정확히 정원만큼 성공
+- `test_database.py` — DB 주소 처리, 부분 유니크 인덱스가 활성 예약의 중복만 막는지 확인
 - `test_idempotency.py` — 같은 멱등성 키로 반복/동시 결제 → 결제 1건
 - `test_booking.py` / `test_payment.py` / `test_api.py` — 예약 규칙, 상태 머신, API 흐름
 
-최근 실행 결과(로그: `docs/test-output.txt`): **16개 전부 통과**, 동시성 테스트
-`threads=30 success=1 rejected=29`.
+최근 실행 결과(로그: `docs/test-output.txt`): SQLite와 PostgreSQL 17에서 각각 **24개 전부 통과**,
+동시성 테스트는 두 DB 모두 정원 1에서 `threads=30 success=1 rejected=29`, 정원 3에서
+`threads=30 success=3 rejected=27`.
+
+### PostgreSQL로 테스트
+
+기본 실행은 SQLite만 사용합니다. `TEST_DATABASE_URL` 을 지정하면 같은 테스트 전체를 PostgreSQL에서
+실행합니다. 테스트마다 임시 스키마를 만들고 지우므로 기존 테이블은 건드리지 않습니다.
+
+```bash
+docker run -d --rm --name timepot-test-db -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:17-alpine
+TEST_DATABASE_URL=postgresql://postgres:test@127.0.0.1:55432/postgres .venv/bin/python -m pytest tests/ -v -s
+docker stop timepot-test-db
+```
 
 ### 린트
 
@@ -185,7 +220,7 @@ docker run --rm -p 8000:8000 timepot-mvp
 timepot-booking-mvp/
 ├─ app/
 │  ├─ main.py             # FastAPI 앱 구성 (미들웨어·라우터·정적파일)
-│  ├─ config.py           # 설정 상수 (시크릿만 환경변수)
+│  ├─ config.py           # 설정 상수 (시크릿·DB 주소는 환경변수)
 │  ├─ database.py         # SQLAlchemy 엔진/세션, SQLite PRAGMA
 │  ├─ models.py           # ORM 모델 (User/Item/Slot/Booking/Payment)
 │  ├─ schemas.py          # Pydantic 스키마 (API 문서용)
@@ -202,16 +237,18 @@ timepot-booking-mvp/
 ├─ seed.py                # 샘플 데이터 생성
 ├─ requirements.txt
 ├─ Dockerfile
+├─ compose.yaml           # 앱 + PostgreSQL
 ├─ pyproject.toml         # ruff 설정
-└─ .github/workflows/     # CI (ruff + pytest, Python 3.11 / 3.12)
+└─ .github/workflows/     # CI (ruff + mypy + pytest, Python 3.11 / 3.12, SQLite / PostgreSQL)
 ```
 
 ## 한계와 범위
 
 - **시뮬레이션 결제**: 실제 결제사(PG) 연동이 없습니다. 결제 승인은 앱 내장 테스트 모듈이
   상태 전이만 재현하며, 데모 모드에서는 항상 승인됩니다.
-- **SQLite**: 단일 파일 데이터베이스로 데모와 테스트에 맞춰져 있습니다. 쓰기는 직렬화되며,
-  대규모 동시 쓰기 환경에는 PostgreSQL 등으로의 전환이 필요합니다.
+- **데이터베이스**: 기본값인 SQLite는 쓰기가 직렬화되므로 동시 쓰기가 많은 환경에는 PostgreSQL이
+  맞습니다. 스키마는 시작 시 `create_all` 로 만들며, 마이그레이션 도구와 SQLite → PostgreSQL 데이터
+  이전은 포함하지 않습니다. PostgreSQL은 SQLite와 달리 문자열 컬럼의 길이 제한을 실제로 적용합니다.
 - **세션 쿠키 인증**: 서버 세션 기반입니다. 토큰(JWT)·외부 OAuth·권한 레벨 세분화는 범위 밖입니다.
 - **데이터**: 모든 회원·예약·매출은 `seed.py` 가 만든 가상의 샘플입니다.
 

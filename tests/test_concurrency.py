@@ -1,20 +1,24 @@
-"""Concurrency guard: many requests for one slot, exactly one wins.
+"""Concurrency guard: many requests for one slot, exactly `capacity` win.
 
 This is the core correctness test for the booking engine. We fire N threads,
-each a different member, all trying to book the same capacity-1 slot at once.
-The partial unique index + per-attempt transaction must let exactly one commit.
+each a different member, all trying to book the same slot at once. The partial
+unique index + per-attempt transaction must let exactly `capacity` commit.
 """
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
+import pytest
 
 from app.auth import hash_password
 from app.models import ACTIVE_BOOKING_STATUSES, Booking, User
 from app.services import booking_service
 
 
-def test_single_slot_exactly_one_winner(Session, sample):
-    slot_id = sample["slot1"].id  # capacity 1
+@pytest.mark.parametrize(("slot_key", "capacity"), [("slot1", 1), ("slot3", 3)])
+def test_concurrent_booking_fills_exactly_capacity(Session, sample, slot_key, capacity):
+    slot_id = sample[slot_key].id
     n = 30
 
     # Pre-create N distinct members so each thread books as a different user.
@@ -27,9 +31,14 @@ def test_single_slot_exactly_one_winner(Session, sample):
         user_ids.append(u.id)
     s0.close()
 
+    barrier = Barrier(n)
+
     def worker(uid: int) -> str:
         s = Session()
         try:
+            # Connect first, then start together so the attempts really overlap.
+            s.connection()
+            barrier.wait(timeout=30)
             booking_service.create_booking(s, uid, slot_id)
             return "success"
         except booking_service.SlotFullError:
@@ -51,15 +60,17 @@ def test_single_slot_exactly_one_winner(Session, sample):
     active = (
         s.query(Booking)
         .filter(Booking.slot_id == slot_id, Booking.status.in_(ACTIVE_BOOKING_STATUSES))
-        .count()
+        .all()
     )
+    seats = sorted(b.seat_no for b in active)
+    dialect = s.get_bind().dialect.name
     s.close()
 
     print(
-        f"\n[concurrency] threads={n} success={successes} "
+        f"\n[concurrency] db={dialect} capacity={capacity} threads={n} success={successes} "
         f"rejected={results.count('full') + results.count('rejected')} "
-        f"active_bookings_in_db={active}"
+        f"active_bookings_in_db={len(active)}"
     )
 
-    assert successes == 1, f"expected exactly 1 winner, got {successes}: {results}"
-    assert active == 1, f"expected exactly 1 active booking in DB, got {active}"
+    assert successes == capacity, f"expected exactly {capacity} winner(s), got {successes}: {results}"
+    assert seats == list(range(1, capacity + 1)), f"unexpected active seats in DB: {seats}"

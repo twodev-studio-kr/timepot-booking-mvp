@@ -13,6 +13,19 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12"]
 
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+
     steps:
       - uses: actions/checkout@v7
 
@@ -34,5 +47,10 @@ jobs:
       - name: Type check (mypy)
         run: mypy
 
-      - name: Run tests
+      - name: Run tests (SQLite)
+        run: python -m pytest tests/ -v
+
+      - name: Run tests (PostgreSQL)
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/postgres
         run: python -m pytest tests/ -v

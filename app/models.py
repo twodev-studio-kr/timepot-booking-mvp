@@ -31,6 +31,9 @@ ACTIVE_BOOKING_STATUSES = ("pending", "paid")
 BOOKING_STATUSES = ("pending", "paid", "cancelled", "refunded")
 PAYMENT_STATUSES = ("pending", "paid", "cancelled", "refunded")
 
+# Predicate of the partial unique index, shared by both database dialects.
+_ACTIVE_SEAT_WHERE = text("status IN ('pending','paid')")
+
 
 def _now() -> dt.datetime:
     return dt.datetime.now()
@@ -96,7 +99,8 @@ class Booking(Base):
             "slot_id",
             "seat_no",
             unique=True,
-            sqlite_where=text("status IN ('pending','paid')"),
+            sqlite_where=_ACTIVE_SEAT_WHERE,
+            postgresql_where=_ACTIVE_SEAT_WHERE,
         ),
     )
 
