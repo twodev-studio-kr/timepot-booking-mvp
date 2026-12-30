@@ -1,0 +1,73 @@
+{% extends "admin/base_admin.html" %}
+{% set active = 'items' %}
+{% block body %}
+<div class="admin-head">
+  <h1>상품·시간대 관리</h1>
+</div>
+
+<div class="panel-box">
+  <div class="ph"><h3>등록된 상품</h3><span class="meta">{{ rows|length }}개</span></div>
+  <div class="pb" style="padding:0;">
+    <table class="data">
+      <thead><tr><th>상품</th><th>분류</th><th class="num">가격</th><th>장소</th><th class="num">시간대</th><th class="num">예약가능</th><th>상태</th><th></th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.item.emoji }} {{ r.item.name }}</td>
+          <td class="muted">{{ r.item.category }}</td>
+          <td class="num">{{ r.item.price|won }}</td>
+          <td class="muted">{{ r.item.location }}</td>
+          <td class="num">{{ r.slot_count }}</td>
+          <td class="num">{{ r.upcoming }}</td>
+          <td>
+            {% if r.item.active %}<span class="badge badge-paid">노출</span>
+            {% else %}<span class="badge badge-cancelled">숨김</span>{% endif %}
+          </td>
+          <td>
+            <form class="inline-form" method="post" action="/admin/items/{{ r.item.id }}/toggle">
+              <button class="btn btn-ghost btn-sm" type="submit">{% if r.item.active %}숨기기{% else %}노출{% endif %}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="cols-2">
+  <div class="panel-box">
+    <div class="ph"><h3>상품 추가</h3></div>
+    <div class="pb">
+      <form method="post" action="/admin/items" class="item-manage">
+        <div class="form-group"><label>상품명</label><input name="name" required></div>
+        <div class="form-group"><label>분류</label><input name="category" placeholder="스튜디오 / 클래스"></div>
+        <div class="form-group"><label>가격(원)</label><input name="price" type="number" min="0" required></div>
+        <div class="form-group"><label>진행시간(분)</label><input name="duration_min" type="number" value="60"></div>
+        <div class="form-group"><label>장소</label><input name="location"></div>
+        <div class="form-group"><label>이모지</label><input name="emoji" value="📍"></div>
+        <div class="form-group" style="grid-column:1/-1;"><label>소개</label><input name="description"></div>
+        <div style="grid-column:1/-1;"><button class="btn btn-primary btn-sm" type="submit">상품 등록</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel-box">
+    <div class="ph"><h3>시간대 추가</h3></div>
+    <div class="pb">
+      <form method="post" action="/admin/items/{{ rows[0].item.id if rows else 1 }}/slots" class="item-manage" id="slot-form">
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>상품 선택</label>
+          <select onchange="document.getElementById('slot-form').action='/admin/items/'+this.value+'/slots'">
+            {% for r in rows %}<option value="{{ r.item.id }}">{{ r.item.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group"><label>날짜</label><input name="date" type="date" required></div>
+        <div class="form-group"><label>시간</label><input name="time" type="time" required></div>
+        <div class="form-group"><label>정원</label><input name="capacity" type="number" value="1" min="1"></div>
+        <div style="align-self:end;"><button class="btn btn-primary btn-sm" type="submit">시간대 추가</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

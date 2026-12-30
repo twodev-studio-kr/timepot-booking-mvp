@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}내 예약 · {{ BRAND_NAME }}{% endblock %}
+{% block body %}
+<div class="container-narrow">
+  <div style="padding:40px 0 6px;">
+    <h1 style="font-size:24px;letter-spacing:-.8px;margin:0;">내 예약</h1>
+  </div>
+  {% if msg == 'cancelled' %}<div class="banner">예약이 취소되었습니다. 결제건은 환불 처리되었습니다.</div>{% endif %}
+  {% if msg == 'already' %}<div class="banner">이미 예약한 시간대입니다.</div>{% endif %}
+
+  {% if bookings %}
+    {% for b in bookings %}
+    <div class="booking-row">
+      <div class="emoji">{{ b.item.emoji }}</div>
+      <div class="info">
+        <h4>{{ b.item.name }}</h4>
+        <div class="when">{{ b.slot.start_at|kdate }} {{ b.slot.start_at|hhmm }} · {{ b.item.location }}</div>
+        <div class="code">예약번호 {{ b.code }}</div>
+      </div>
+      <div class="right">
+        <span class="badge badge-{{ b.status }}">{{ b.status|status_label }}</span>
+        <div class="amt">{{ b.amount|won }}</div>
+        {% if b.status == 'pending' %}
+          <a href="/pay/{{ b.code }}" class="btn btn-primary btn-sm">결제하기</a>
+        {% elif b.status == 'paid' %}
+          <form method="post" action="/my/cancel/{{ b.code }}" onsubmit="return confirm('예약을 취소하고 환불할까요?');">
+            <button class="btn btn-danger btn-sm" type="submit">취소/환불</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">
+      <div class="big">🗓️</div>
+      아직 예약 내역이 없어요.<br>
+      <a href="/" style="color:var(--accent-dark);font-weight:700;">공간·클래스 둘러보기</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block footer %}{% endblock %}

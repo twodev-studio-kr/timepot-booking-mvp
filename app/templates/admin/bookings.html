@@ -1,0 +1,64 @@
+{% extends "admin/base_admin.html" %}
+{% set active = 'bookings' %}
+{% block body %}
+<div class="admin-head">
+  <h1>예약 관리</h1>
+  <div class="export-btns">
+    <a href="/admin/export.csv" class="btn btn-ghost btn-sm">CSV</a>
+    <a href="/admin/export.xlsx" class="btn btn-ghost btn-sm">엑셀</a>
+  </div>
+</div>
+
+<div class="panel-box">
+  <div class="ph">
+    <form class="toolbar" method="get" action="/admin/bookings">
+      <input name="q" value="{{ q }}" placeholder="예약번호·예약자·상품 검색">
+      <input type="hidden" name="status" value="{{ status }}">
+      <button class="btn btn-ghost btn-sm" type="submit">검색</button>
+    </form>
+    <div class="filter-chips">
+      <a href="/admin/bookings?q={{ q }}" class="{% if not status %}active{% endif %}">전체</a>
+      <a href="/admin/bookings?q={{ q }}&status=paid" class="{% if status=='paid' %}active{% endif %}">예약 확정</a>
+      <a href="/admin/bookings?q={{ q }}&status=pending" class="{% if status=='pending' %}active{% endif %}">결제 대기</a>
+      <a href="/admin/bookings?q={{ q }}&status=refunded" class="{% if status=='refunded' %}active{% endif %}">환불</a>
+      <a href="/admin/bookings?q={{ q }}&status=cancelled" class="{% if status=='cancelled' %}active{% endif %}">취소</a>
+    </div>
+  </div>
+  <div class="pb" style="padding:0;">
+    <table class="data">
+      <thead>
+        <tr>
+          <th>예약번호</th><th>예약자</th><th>상품</th><th>시간대</th>
+          <th>상태</th><th class="num">금액</th><th>예약일</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in rows %}
+        <tr>
+          <td class="muted">{{ b.code }}</td>
+          <td>{{ b.user.name }}</td>
+          <td>{{ b.item.emoji }} {{ b.item.name }}</td>
+          <td class="muted">{{ b.slot.start_at|ymd }} {{ b.slot.start_at|hhmm }}</td>
+          <td><span class="badge badge-{{ b.status }}">{{ b.status|status_label }}</span></td>
+          <td class="num">{{ b.amount|won }}</td>
+          <td class="muted">{{ b.created_at|ymd }}</td>
+          <td>
+            {% if b.status in ('pending', 'paid') %}
+            <form class="inline-form" method="post" action="/admin/bookings/{{ b.code }}/cancel">
+              <button class="btn btn-danger btn-sm" type="submit">
+                {% if b.status == 'paid' %}환불{% else %}취소{% endif %}
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        {% if not rows %}
+        <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--ink-3);">조건에 맞는 예약이 없습니다.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div style="color:var(--ink-3);font-size:13px;">총 {{ rows|length }}건</div>
+{% endblock %}

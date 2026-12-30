@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name }} · {{ BRAND_NAME }}{% endblock %}
+{% block body %}
+<div class="container">
+  {% if request.query_params.get('err') == 'full' %}
+  <div class="banner" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;">
+    선택하신 시간대가 방금 마감되었어요. 다른 시간대를 골라주세요.
+  </div>
+  {% endif %}
+  <div class="detail">
+    <div class="detail-main">
+      <div class="thumb">{{ item.emoji }}</div>
+      <span class="tag">{{ item.category }}</span>
+      <h1>{{ item.name }}</h1>
+      <div class="meta-row">
+        <span>📍 <b>{{ item.location }}</b></span>
+        <span>⏱️ 진행 시간 <b>{{ item.duration_min }}분</b></span>
+        <span>💳 <b>{{ item.price|won }}</b> / 회</span>
+      </div>
+      <p class="desc">{{ item.description }}</p>
+    </div>
+
+    <aside class="panel">
+      <h3>예약하기</h3>
+      <div class="price-lg">{{ item.price|won }}<span> / 회</span></div>
+
+      {% if day_keys %}
+      <form id="book-form" method="post" action="/book">
+        <input type="hidden" name="slot_id" id="slot-id" value="">
+        <div class="field-label">날짜 선택</div>
+        <div class="day-tabs">
+          {% for d in day_keys %}
+          <div class="day-tab {% if d == selected %}active{% endif %}" data-day="{{ d }}">
+            {{ days[d][0].slot.start_at|kdate }}
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="field-label">시간대 선택</div>
+        {% for d in day_keys %}
+        <div class="slots slot-group" data-day="{{ d }}" style="{% if d != selected %}display:none;{% endif %}">
+          {% for entry in days[d] %}
+          <div class="slot {% if entry.remaining <= 0 %}full{% endif %}"
+               data-slot="{{ entry.slot.id }}" data-time="{{ entry.slot.start_at|hhmm }}">
+            {{ entry.slot.start_at|hhmm }}
+            {% if entry.remaining > 0 %}
+              <small>{{ entry.remaining }}자리</small>
+            {% else %}
+              <small>마감</small>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+
+        <div class="panel-footer">
+          <button type="submit" id="book-submit" class="btn btn-primary btn-block" disabled>시간대를 선택하세요</button>
+          {% if not user %}
+          <div class="hint">예약하려면 로그인이 필요합니다</div>
+          {% endif %}
+        </div>
+      </form>
+      {% else %}
+      <p class="desc">현재 예약 가능한 시간대가 없습니다.</p>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/app.js"></script>{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "admin/base_admin.html" %}
+{% set active = 'dashboard' %}
+{% block body %}
+<div class="admin-head">
+  <h1>대시보드</h1>
+  <div class="today">{{ user.name }} · 관리자</div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat">
+    <div class="label">📅 오늘 예약</div>
+    <div class="value">{{ stats.today_bookings }}<span style="font-size:15px;font-weight:600;color:var(--ink-3);">건</span></div>
+    <div class="sub">오늘 들어온 예약 수</div>
+  </div>
+  <div class="stat">
+    <div class="label">💰 오늘 매출</div>
+    <div class="value accent">{{ stats.today_revenue|won }}</div>
+    <div class="sub">결제 완료 기준</div>
+  </div>
+  <div class="stat">
+    <div class="label">🗂️ 누적 예약</div>
+    <div class="value">{{ stats.total_bookings }}<span style="font-size:15px;font-weight:600;color:var(--ink-3);">건</span></div>
+    <div class="sub">전체 기간</div>
+  </div>
+  <div class="stat">
+    <div class="label">👥 가입 회원</div>
+    <div class="value">{{ stats.active_members }}<span style="font-size:15px;font-weight:600;color:var(--ink-3);">명</span></div>
+    <div class="sub">관리자 제외</div>
+  </div>
+</div>
+
+<div class="cols-2">
+  <div class="panel-box">
+    <div class="ph">
+      <h3>일별 매출</h3>
+      <span class="meta">최근 14일 · 결제 완료 기준</span>
+    </div>
+    <div class="pb">
+      <div class="chart-wrap">{{ chart|safe }}</div>
+      <div class="chart-legend"><span>■ 일 매출</span><span>누적 매출 <b>{{ stats.total_revenue|won }}</b></span></div>
+    </div>
+  </div>
+
+  <div class="panel-box">
+    <div class="ph">
+      <h3>오늘 예약</h3>
+      <span class="meta">{{ today_rows|length }}건</span>
+    </div>
+    <div class="pb" style="padding:0;">
+      {% if today_rows %}
+      <table class="data">
+        <thead><tr><th>예약자</th><th>상품</th><th>시간</th><th>상태</th></tr></thead>
+        <tbody>
+          {% for b in today_rows[:8] %}
+          <tr>
+            <td>{{ b.user.name }}</td>
+            <td>{{ b.item.name }}</td>
+            <td class="muted">{{ b.slot.start_at|hhmm }}</td>
+            <td><span class="badge badge-{{ b.status }}">{{ b.status|status_label }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="padding:40px;text-align:center;color:var(--ink-3);">오늘 들어온 예약이 없습니다.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+# Keep the build context small and the image clean.
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local database artifacts
+*.db
+*.db-shm
+*.db-wal
+
+# Dev / docs / CI assets not needed at runtime
+.git/
+.github/
+docs/
+tests/
+.env
+.DS_Store

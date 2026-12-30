@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}예약 완료 · {{ BRAND_NAME }}{% endblock %}
+{% block body %}
+<div class="container-narrow">
+  <div class="done-hero">
+    <div class="check">✓</div>
+    <h1>예약이 확정되었어요</h1>
+    <p>예약번호 <b>{{ booking.code }}</b></p>
+  </div>
+
+  <div class="summary">
+    <div class="row"><span class="k">상품</span><span class="v">{{ booking.item.emoji }} {{ booking.item.name }}</span></div>
+    <div class="row"><span class="k">일시</span><span class="v">{{ booking.slot.start_at|kdate }} {{ booking.slot.start_at|hhmm }}</span></div>
+    <div class="row"><span class="k">장소</span><span class="v">{{ booking.item.location }}</span></div>
+    <div class="row"><span class="k">상태</span><span class="v">
+      <span class="badge badge-{{ booking.status }}">{{ booking.status|status_label }}</span>
+    </span></div>
+    <div class="row total"><span class="k">결제 금액</span><span class="v">{{ booking.amount|won }}</span></div>
+  </div>
+
+  <div style="display:flex;gap:10px;margin-top:20px;">
+    <a href="/my" class="btn btn-primary btn-block">내 예약 보기</a>
+    <a href="/" class="btn btn-ghost btn-block">계속 둘러보기</a>
+  </div>
+</div>
+{% endblock %}
+{% block footer %}{% endblock %}

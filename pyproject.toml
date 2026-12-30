@@ -1,0 +1,28 @@
+[tool.ruff]
+# Target the oldest supported runtime so lint rules match CI.
+target-version = "py311"
+line-length = 120
+extend-exclude = [".venv", "venv"]
+
+[tool.ruff.lint]
+# A focused, practical rule set rather than "select all".
+#   E, W  - pycodestyle errors/warnings
+#   F     - pyflakes (undefined names, unused imports)
+#   I     - import sorting
+#   UP    - pyupgrade (modern syntax)
+#   B     - flake8-bugbear (likely bugs)
+#   C4    - flake8-comprehensions
+select = ["E", "W", "F", "I", "UP", "B", "C4"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI relies on callables (Depends/Form/Query/...) as parameter defaults by
+# design, so B008 ("function call in default argument") is a false positive here.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Form",
+    "fastapi.Query",
+    "fastapi.Path",
+    "fastapi.Header",
+    "fastapi.Cookie",
+    "fastapi.Body",
+]
