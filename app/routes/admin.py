@@ -179,7 +179,7 @@ def admin_item_toggle(item_id: int, request: Request, db: Session = Depends(get_
 # --- exports ---------------------------------------------------------------
 def _export_rows(db: Session) -> list[list]:
     bookings = db.scalars(select(Booking).order_by(Booking.created_at)).all()
-    rows = [["예약번호", "예약자", "상품", "시간대", "좌석", "상태", "금액", "예약일시"]]
+    rows: list[list] = [["예약번호", "예약자", "상품", "시간대", "좌석", "상태", "금액", "예약일시"]]
     for b in bookings:
         rows.append([
             b.code,

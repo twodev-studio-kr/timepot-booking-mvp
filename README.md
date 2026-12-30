@@ -2,9 +2,23 @@
 
 [![CI](https://github.com/twodev-studio-kr/timepot-booking-mvp/actions/workflows/ci.yml/badge.svg)](https://github.com/twodev-studio-kr/timepot-booking-mvp/actions/workflows/ci.yml)
 
-스튜디오 대관과 소규모 클래스를 시간대 단위로 예약하는 웹 서비스 MVP입니다.
-사용자 예약 흐름(둘러보기 → 시간대 선택 → 테스트 결제 → 예약 확정)과 관리자 백오피스
-(대시보드·예약 관리·상품/시간대 관리·엑셀/CSV 내보내기)를 한 서비스에 담았습니다.
+스튜디오 대관과 소규모 클래스를 시간대 단위로 예약하는 웹 서비스의 MVP(아이디어를 검증하기 위한 초기 버전)입니다.
+사용자 예약 흐름(둘러보기 → 시간대 선택 → 테스트 결제 → 예약 확정)과 관리자 화면
+(대시보드·예약 관리·상품/시간대 관리·엑셀/CSV 내보내기)을 한 서비스에 담았습니다.
+
+> 이런 초기 서비스 제작이 필요하면 → [크몽에서 의뢰하기](https://kmong.com/gig/1014389) (크몽 닉네임: 무엇이든긁어보삼)
+
+## 화면 미리보기
+
+실제로 실행한 앱을 캡처한 이미지입니다. (`docs/screenshots/`)
+
+| 관리자 대시보드 | 사용자 홈 (카탈로그) |
+| --- | --- |
+| ![관리자 대시보드](docs/screenshots/03-admin-dashboard.png) | ![홈](docs/screenshots/01-home.png) |
+
+| 상품 상세 · 시간대 선택 | API 문서 (Swagger UI) |
+| --- | --- |
+| ![상품 상세](docs/screenshots/02-item-detail.png) | ![API 문서](docs/screenshots/04-api-docs.png) |
 
 > 이 저장소는 기술 역량을 보여 주기 위해 **직접 만든 데모 서비스**입니다. 실제 운영 서비스나
 > 고객·트래픽·매출이 아니며, 브랜드명 "타임팟"은 가상의 이름입니다. 외부 결제사 연동은 없고,
@@ -18,18 +32,6 @@
 - API 문서: FastAPI 자동 OpenAPI 문서 (`/docs`)
 - 테스트: pytest (동시성·멱등성 테스트 포함)
 - 내보내기: openpyxl (XLSX), 표준 라이브러리 csv
-
-## 화면 미리보기
-
-실제로 실행한 앱을 캡처한 이미지입니다. (`docs/screenshots/`)
-
-| 사용자 홈 (카탈로그) | 상품 상세 · 시간대 선택 |
-| --- | --- |
-| ![홈](docs/screenshots/01-home.png) | ![상품 상세](docs/screenshots/02-item-detail.png) |
-
-| 관리자 대시보드 | API 문서 (Swagger UI) |
-| --- | --- |
-| ![관리자 대시보드](docs/screenshots/03-admin-dashboard.png) | ![API 문서](docs/screenshots/04-api-docs.png) |
 
 ## 기능
 
