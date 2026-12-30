@@ -1,5 +1,7 @@
-"""SQLAlchemy engine and session setup (SQLite)."""
+"""SQLAlchemy engine and session setup (SQLite or PostgreSQL)."""
 from __future__ import annotations
+
+import sqlite3
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
@@ -11,14 +13,16 @@ from .config import DATABASE_URL
 # the engine across threads; SQLite still serializes writes.
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False},
+    connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
     future=True,
 )
 
 
 @event.listens_for(Engine, "connect")
 def _set_sqlite_pragma(dbapi_connection, connection_record):  # noqa: ANN001
-    """Enforce foreign keys and use WAL for better read/write concurrency."""
+    """Enforce foreign keys and use WAL for better read/write concurrency (SQLite only)."""
+    if not isinstance(dbapi_connection, sqlite3.Connection):
+        return
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.execute("PRAGMA journal_mode=WAL")

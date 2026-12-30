@@ -1,9 +1,10 @@
+$ .venv/bin/python -m pytest tests/ -v -s
 ============================= test session starts ==============================
 platform darwin -- Python 3.11.6, pytest-9.2.0, pluggy-1.7.0 -- ./.venv/bin/python
 rootdir: .
 configfile: pyproject.toml
 plugins: anyio-4.17.0
-collecting ... collected 16 items
+collecting ... collected 24 items
 
 tests/test_api.py::test_signup_login_and_book PASSED
 tests/test_api.py::test_second_member_gets_conflict_on_full_slot PASSED
@@ -13,9 +14,19 @@ tests/test_booking.py::test_same_user_cannot_double_book_slot PASSED
 tests/test_booking.py::test_capacity_one_slot_fills PASSED
 tests/test_booking.py::test_capacity_three_allows_three PASSED
 tests/test_booking.py::test_cancel_frees_seat PASSED
-tests/test_concurrency.py::test_single_slot_exactly_one_winner 
-[concurrency] threads=30 success=1 rejected=29 active_bookings_in_db=1
+tests/test_concurrency.py::test_concurrent_booking_fills_exactly_capacity[slot1-1] 
+[concurrency] db=sqlite capacity=1 threads=30 success=1 rejected=29 active_bookings_in_db=1
 PASSED
+tests/test_concurrency.py::test_concurrent_booking_fills_exactly_capacity[slot3-3] 
+[concurrency] db=sqlite capacity=3 threads=30 success=3 rejected=27 active_bookings_in_db=3
+PASSED
+tests/test_database.py::test_normalize_database_url[postgres://u:p@db/timepot-postgresql+psycopg://u:p@db/timepot] PASSED
+tests/test_database.py::test_normalize_database_url[postgresql://u:p@db/timepot-postgresql+psycopg://u:p@db/timepot] PASSED
+tests/test_database.py::test_normalize_database_url[postgresql+psycopg://u:p@db/timepot-postgresql+psycopg://u:p@db/timepot] PASSED
+tests/test_database.py::test_normalize_database_url[sqlite:///timepot.db-sqlite:///timepot.db] PASSED
+tests/test_database.py::test_active_seat_index_is_partial[sqlite] PASSED
+tests/test_database.py::test_active_seat_index_is_partial[postgresql] PASSED
+tests/test_database.py::test_index_rejects_only_active_duplicates PASSED
 tests/test_idempotency.py::test_repeated_confirm_same_key_charges_once PASSED
 tests/test_idempotency.py::test_concurrent_confirm_same_key_single_payment PASSED
 tests/test_payment.py::test_confirm_moves_pending_to_paid PASSED
@@ -25,4 +36,44 @@ tests/test_payment.py::test_cannot_repay_refunded PASSED
 tests/test_payment.py::test_cancel_booking_refunds_paid PASSED
 
 
-======================== 16 passed, 1 warning in 12.75s ========================
+======================== 24 passed, 1 warning in 20.80s ========================
+
+$ TEST_DATABASE_URL=postgresql://... .venv/bin/python -m pytest tests/ -v -s
+============================= test session starts ==============================
+platform darwin -- Python 3.11.6, pytest-9.2.0, pluggy-1.7.0 -- ./.venv/bin/python
+rootdir: .
+configfile: pyproject.toml
+plugins: anyio-4.17.0
+collecting ... collected 24 items
+
+tests/test_api.py::test_signup_login_and_book PASSED
+tests/test_api.py::test_second_member_gets_conflict_on_full_slot PASSED
+tests/test_api.py::test_requires_login PASSED
+tests/test_booking.py::test_create_booking_pending PASSED
+tests/test_booking.py::test_same_user_cannot_double_book_slot PASSED
+tests/test_booking.py::test_capacity_one_slot_fills PASSED
+tests/test_booking.py::test_capacity_three_allows_three PASSED
+tests/test_booking.py::test_cancel_frees_seat PASSED
+tests/test_concurrency.py::test_concurrent_booking_fills_exactly_capacity[slot1-1] 
+[concurrency] db=postgresql capacity=1 threads=30 success=1 rejected=29 active_bookings_in_db=1
+PASSED
+tests/test_concurrency.py::test_concurrent_booking_fills_exactly_capacity[slot3-3] 
+[concurrency] db=postgresql capacity=3 threads=30 success=3 rejected=27 active_bookings_in_db=3
+PASSED
+tests/test_database.py::test_normalize_database_url[postgres://u:p@db/timepot-postgresql+psycopg://u:p@db/timepot] PASSED
+tests/test_database.py::test_normalize_database_url[postgresql://u:p@db/timepot-postgresql+psycopg://u:p@db/timepot] PASSED
+tests/test_database.py::test_normalize_database_url[postgresql+psycopg://u:p@db/timepot-postgresql+psycopg://u:p@db/timepot] PASSED
+tests/test_database.py::test_normalize_database_url[sqlite:///timepot.db-sqlite:///timepot.db] PASSED
+tests/test_database.py::test_active_seat_index_is_partial[sqlite] PASSED
+tests/test_database.py::test_active_seat_index_is_partial[postgresql] PASSED
+tests/test_database.py::test_index_rejects_only_active_duplicates PASSED
+tests/test_idempotency.py::test_repeated_confirm_same_key_charges_once PASSED
+tests/test_idempotency.py::test_concurrent_confirm_same_key_single_payment PASSED
+tests/test_payment.py::test_confirm_moves_pending_to_paid PASSED
+tests/test_payment.py::test_refund_moves_paid_to_refunded PASSED
+tests/test_payment.py::test_cannot_refund_pending PASSED
+tests/test_payment.py::test_cannot_repay_refunded PASSED
+tests/test_payment.py::test_cancel_booking_refunds_paid PASSED
+
+
+======================== 24 passed, 1 warning in 23.41s ========================
