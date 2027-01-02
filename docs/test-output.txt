@@ -4,16 +4,19 @@ platform darwin -- Python 3.11.6, pytest-9.2.0, pluggy-1.7.0 -- ./.venv/bin/pyth
 rootdir: .
 configfile: pyproject.toml
 plugins: anyio-4.17.0
-collecting ... collected 24 items
+collecting ... collected 28 items
 
 tests/test_api.py::test_signup_login_and_book PASSED
 tests/test_api.py::test_second_member_gets_conflict_on_full_slot PASSED
 tests/test_api.py::test_requires_login PASSED
+tests/test_api.py::test_expired_booking_cannot_be_paid_on_web PASSED
 tests/test_booking.py::test_create_booking_pending PASSED
 tests/test_booking.py::test_same_user_cannot_double_book_slot PASSED
 tests/test_booking.py::test_capacity_one_slot_fills PASSED
 tests/test_booking.py::test_capacity_three_allows_three PASSED
 tests/test_booking.py::test_cancel_frees_seat PASSED
+tests/test_booking.py::test_pending_booking_expires_only_after_limit PASSED
+tests/test_booking.py::test_expiry_leaves_paid_booking PASSED
 tests/test_concurrency.py::test_concurrent_booking_fills_exactly_capacity[slot1-1] 
 [concurrency] db=sqlite capacity=1 threads=30 success=1 rejected=29 active_bookings_in_db=1
 PASSED
@@ -34,9 +37,10 @@ tests/test_payment.py::test_refund_moves_paid_to_refunded PASSED
 tests/test_payment.py::test_cannot_refund_pending PASSED
 tests/test_payment.py::test_cannot_repay_refunded PASSED
 tests/test_payment.py::test_cancel_booking_refunds_paid PASSED
+tests/test_payment.py::test_cannot_pay_expired_booking PASSED
 
 
-======================== 24 passed, 1 warning in 20.80s ========================
+======================== 28 passed, 1 warning in 22.61s ========================
 
 $ TEST_DATABASE_URL=postgresql://... .venv/bin/python -m pytest tests/ -v -s
 ============================= test session starts ==============================
@@ -44,16 +48,19 @@ platform darwin -- Python 3.11.6, pytest-9.2.0, pluggy-1.7.0 -- ./.venv/bin/pyth
 rootdir: .
 configfile: pyproject.toml
 plugins: anyio-4.17.0
-collecting ... collected 24 items
+collecting ... collected 28 items
 
 tests/test_api.py::test_signup_login_and_book PASSED
 tests/test_api.py::test_second_member_gets_conflict_on_full_slot PASSED
 tests/test_api.py::test_requires_login PASSED
+tests/test_api.py::test_expired_booking_cannot_be_paid_on_web PASSED
 tests/test_booking.py::test_create_booking_pending PASSED
 tests/test_booking.py::test_same_user_cannot_double_book_slot PASSED
 tests/test_booking.py::test_capacity_one_slot_fills PASSED
 tests/test_booking.py::test_capacity_three_allows_three PASSED
 tests/test_booking.py::test_cancel_frees_seat PASSED
+tests/test_booking.py::test_pending_booking_expires_only_after_limit PASSED
+tests/test_booking.py::test_expiry_leaves_paid_booking PASSED
 tests/test_concurrency.py::test_concurrent_booking_fills_exactly_capacity[slot1-1] 
 [concurrency] db=postgresql capacity=1 threads=30 success=1 rejected=29 active_bookings_in_db=1
 PASSED
@@ -74,6 +81,7 @@ tests/test_payment.py::test_refund_moves_paid_to_refunded PASSED
 tests/test_payment.py::test_cannot_refund_pending PASSED
 tests/test_payment.py::test_cannot_repay_refunded PASSED
 tests/test_payment.py::test_cancel_booking_refunds_paid PASSED
+tests/test_payment.py::test_cannot_pay_expired_booking PASSED
 
 
-======================== 24 passed, 1 warning in 23.41s ========================
+======================== 28 passed, 1 warning in 24.90s ========================

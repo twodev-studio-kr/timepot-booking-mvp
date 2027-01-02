@@ -10,6 +10,7 @@ from app.auth import hash_password
 from app.database import get_db
 from app.main import app
 from app.models import Item, Slot, User
+from app.services import booking_service
 
 
 @pytest.fixture()
@@ -70,3 +71,18 @@ def test_second_member_gets_conflict_on_full_slot(client):
 def test_requires_login(client):
     r = client.post("/api/bookings", json={"slot_id": client.slot_id})
     assert r.status_code == 401
+
+
+def test_expired_booking_cannot_be_paid_on_web(client, db):
+    client.post("/api/auth/signup", json={"email": "late@a.com", "password": "pw123456", "name": "지각"})
+    code = client.post("/api/bookings", json={"slot_id": client.slot_id}).json()["code"]
+    later = dt.datetime.now() + dt.timedelta(days=1)
+    assert booking_service.expire_pending_bookings(db, now=later) == 1
+
+    for r in (
+        client.get(f"/pay/{code}", follow_redirects=False),
+        client.post(f"/pay/{code}", follow_redirects=False),
+    ):
+        assert r.status_code == 303
+        assert r.headers["location"] == "/my"
+    assert client.get(f"/api/bookings/{code}").json()["status"] == "cancelled"
