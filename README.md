@@ -46,6 +46,7 @@
 - 날짜·시간대 선택 후 예약 생성 (잔여 좌석 표시)
 - 테스트 결제로 예약 확정 (시뮬레이션)
 - 내 예약 목록 조회, 예약 취소·환불
+- 결제하지 않은 예약의 만료 처리 (아래 "결제 대기 예약 만료" 참고)
 
 ### 관리자 (백오피스)
 
@@ -82,7 +83,7 @@
 stateDiagram-v2
     [*] --> pending: 예약 생성
     pending --> paid: 결제 승인 (멱등)
-    pending --> cancelled: 취소
+    pending --> cancelled: 취소 / 만료
     paid --> refunded: 취소 / 환불
     cancelled --> [*]
     refunded --> [*]
@@ -90,6 +91,17 @@ stateDiagram-v2
 
 `pending`·`paid` 만 좌석을 점유하는 "활성" 상태이고, `cancelled`·`refunded` 는 좌석을
 다시 풀어 줍니다. 허용되지 않은 전이는 예외로 막습니다.
+
+### 결제 대기 예약 만료
+
+`booking_service.expire_pending_bookings()` 는 생성 후 15분(`app/config.py` 의 `PENDING_EXPIRE_MINUTES`)이
+지난 `pending` 예약을 `cancelled` 로 바꿔 좌석을 풀어 줍니다. 만료된 예약은 결제할 수 없습니다. 앱이 이
+함수를 스스로 호출하지는 않으므로, cron 같은 스케줄러에서 아래 명령을 주기적으로 실행해야 합니다.
+명령은 만료한 예약 수를 출력합니다.
+
+```bash
+.venv/bin/python -c "from app.database import SessionLocal; from app.services.booking_service import expire_pending_bookings; print(expire_pending_bookings(SessionLocal()))"
+```
 
 ## 이 프로젝트가 보여 주는 엔지니어링 문제
 
@@ -184,9 +196,9 @@ docker compose down -v    # 중지 + 데이터 삭제
 - `test_concurrency.py` — 정원 1·3 시간대에 30스레드 동시 예약 → 정확히 정원만큼 성공
 - `test_database.py` — DB 주소 처리, 부분 유니크 인덱스가 활성 예약의 중복만 막는지 확인
 - `test_idempotency.py` — 같은 멱등성 키로 반복/동시 결제 → 결제 1건
-- `test_booking.py` / `test_payment.py` / `test_api.py` — 예약 규칙, 상태 머신, API 흐름
+- `test_booking.py` / `test_payment.py` / `test_api.py` — 예약 규칙·만료, 상태 머신, API 흐름
 
-최근 실행 결과(로그: `docs/test-output.txt`): SQLite와 PostgreSQL 17에서 각각 **24개 전부 통과**,
+최근 실행 결과(로그: `docs/test-output.txt`): SQLite와 PostgreSQL 17에서 각각 **28개 전부 통과**,
 동시성 테스트는 두 DB 모두 정원 1에서 `threads=30 success=1 rejected=29`, 정원 3에서
 `threads=30 success=3 rejected=27`.
 

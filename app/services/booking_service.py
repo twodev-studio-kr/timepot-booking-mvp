@@ -11,13 +11,15 @@ concurrency for a capacity-1 slot this means exactly one request can win.
 """
 from __future__ import annotations
 
+import datetime as dt
 import secrets
 import string
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..config import PENDING_EXPIRE_MINUTES
 from ..models import ACTIVE_BOOKING_STATUSES, Booking, Item, Slot
 
 _CODE_ALPHABET = string.ascii_uppercase + string.digits
@@ -122,3 +124,24 @@ def cancel_booking(db: Session, booking: Booking) -> Booking:
     db.commit()
     db.refresh(booking)
     return booking
+
+
+def expire_pending_bookings(
+    db: Session, now: dt.datetime | None = None, expire_minutes: int = PENDING_EXPIRE_MINUTES
+) -> int:
+    """Cancel pending bookings created at least expire_minutes ago; return how many.
+
+    A single conditional UPDATE, so a booking paid in the meantime is left alone.
+    """
+    now = now or dt.datetime.now()
+    expired = db.scalars(
+        update(Booking)
+        .where(
+            Booking.status == "pending",
+            Booking.created_at <= now - dt.timedelta(minutes=expire_minutes),
+        )
+        .values(status="cancelled", updated_at=now)
+        .returning(Booking.id)
+    ).all()
+    db.commit()
+    return len(expired)

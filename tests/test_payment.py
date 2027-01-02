@@ -1,6 +1,8 @@
 """Payment state machine: valid transitions, guards, refund."""
 from __future__ import annotations
 
+import datetime as dt
+
 import pytest
 
 from app.services import booking_service, payment_service
@@ -50,3 +52,12 @@ def test_cancel_booking_refunds_paid(db, sample):
     booking_service.cancel_booking(db, b)
     assert b.status == "refunded"
     assert b.payment.status == "refunded"
+
+
+def test_cannot_pay_expired_booking(db, sample):
+    b = _booking(db, sample)
+    booking_service.expire_pending_bookings(db, now=b.created_at + dt.timedelta(days=1))
+    with pytest.raises(payment_service.InvalidTransition):
+        payment_service.confirm_payment(db, b, "key-late")
+    assert b.status == "cancelled"
+    assert b.payment is None

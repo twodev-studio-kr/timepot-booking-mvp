@@ -145,7 +145,9 @@ def pay_page(code: str, request: Request, db: Session = Depends(get_db)):
     booking = db.scalar(select(Booking).where(Booking.code == code))
     if booking is None or booking.user_id != user.id:
         return _redirect("/my")
-    if booking.status in ("paid", "refunded", "cancelled"):
+    if booking.status == "cancelled":
+        return _redirect("/my")
+    if booking.status in ("paid", "refunded"):
         return _redirect(f"/booking/{code}")
     return templates.TemplateResponse(request, "pay.html", _ctx(request, db, booking=booking))
 
@@ -159,7 +161,10 @@ def pay(code: str, request: Request, db: Session = Depends(get_db)):
     if booking is None or booking.user_id != user.id:
         return _redirect("/my")
     # Deterministic idempotency key per booking: re-submitting never double-charges.
-    payment_service.confirm_payment(db, booking, idempotency_key=f"web-{booking.code}")
+    try:
+        payment_service.confirm_payment(db, booking, idempotency_key=f"web-{booking.code}")
+    except payment_service.InvalidTransition:
+        return _redirect("/my")  # e.g. expired while the pay page was open
     return _redirect(f"/booking/{code}")
 
 

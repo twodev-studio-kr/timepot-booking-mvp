@@ -1,11 +1,13 @@
 """Booking rules: creation, capacity, cancellation frees the seat."""
 from __future__ import annotations
 
+import datetime as dt
+
 import pytest
 
 from app.auth import hash_password
 from app.models import ACTIVE_BOOKING_STATUSES, Booking, User
-from app.services import booking_service
+from app.services import booking_service, payment_service
 
 
 def _count_active(db, slot_id):
@@ -64,3 +66,28 @@ def test_cancel_frees_seat(db, sample):
     db.commit()
     b2 = booking_service.create_booking(db, u2.id, sample["slot1"].id)
     assert b2.status == "pending"
+
+
+def test_pending_booking_expires_only_after_limit(db, sample):
+    b = booking_service.create_booking(db, sample["user"].id, sample["slot1"].id)
+    limit = b.created_at + dt.timedelta(minutes=10)
+
+    before = limit - dt.timedelta(seconds=1)
+    assert booking_service.expire_pending_bookings(db, now=before, expire_minutes=10) == 0
+    assert b.status == "pending"
+    assert booking_service.seats_remaining(db, sample["slot1"]) == 0
+
+    assert booking_service.expire_pending_bookings(db, now=limit, expire_minutes=10) == 1
+    assert b.status == "cancelled"
+    assert b.updated_at == limit
+    assert booking_service.seats_remaining(db, sample["slot1"]) == 1
+    # Already expired: running again changes nothing.
+    assert booking_service.expire_pending_bookings(db, now=limit, expire_minutes=10) == 0
+
+
+def test_expiry_leaves_paid_booking(db, sample):
+    b = booking_service.create_booking(db, sample["user"].id, sample["slot1"].id)
+    payment_service.confirm_payment(db, b, "key-paid")
+    later = b.created_at + dt.timedelta(days=1)
+    assert booking_service.expire_pending_bookings(db, now=later) == 0
+    assert b.status == "paid"

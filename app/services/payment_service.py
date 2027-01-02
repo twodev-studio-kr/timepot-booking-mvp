@@ -84,6 +84,10 @@ def confirm_payment(db: Session, booking: Booking, idempotency_key: str) -> Paym
     if existing is not None and existing.status in ("paid", "refunded"):
         return existing
 
+    # A cancelled (e.g. expired) booking has released its seat and must not be paid.
+    if booking.status != "paid":
+        _check_transition(booking.status, "paid")
+
     payment = get_or_create_payment(db, booking, idempotency_key)
 
     if payment.status == "paid":

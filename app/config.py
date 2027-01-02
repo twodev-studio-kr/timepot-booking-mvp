@@ -34,6 +34,9 @@ DATABASE_URL = normalize_database_url(os.environ.get("DATABASE_URL") or f"sqlite
 # Session cookie signing key (secret -> env only; dev fallback for local demo).
 SESSION_SECRET = os.environ.get("TIMEPOT_SESSION_SECRET", "dev-only-timepot-session-key-change-me")
 
+# Unpaid (pending) bookings older than this release their seat.
+PENDING_EXPIRE_MINUTES = 15
+
 # Simulated payment module settings (this app has NO real payment provider).
 PAYMENT_APPROVAL_RATE = 1.0  # test module always approves in demo mode
 CURRENCY = "원"
